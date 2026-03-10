@@ -1,0 +1,1360 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Keyboard Controller</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
+        'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
+        sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      background: #f5f5f5;
+    }
+
+    .header {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      padding: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    }
+
+    .header h1 {
+      margin: 0;
+      font-size: 24px;
+    }
+
+    .status {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .status-indicator {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #ff4444;
+      transition: background 0.3s;
+    }
+
+    .status-indicator.connected {
+      background: #00c851;
+    }
+
+    .status-indicator.disconnected {
+      background: #ff4444;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+      border-bottom: 2px solid #e0e0e0;
+    }
+
+    .tab {
+      padding: 10px 20px;
+      border: none;
+      background: none;
+      cursor: pointer;
+      font-size: 16px;
+      color: #666;
+      border-bottom: 3px solid transparent;
+      transition: all 0.3s;
+    }
+
+    .tab:hover {
+      color: #333;
+    }
+
+    .tab.active {
+      color: #667eea;
+      border-bottom-color: #667eea;
+    }
+
+    .content {
+      background: white;
+      border-radius: 8px;
+      padding: 20px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    }
+
+    .tab-content {
+      display: none;
+    }
+
+    .tab-content.active {
+      display: block;
+    }
+
+    .section {
+      margin-bottom: 30px;
+    }
+
+    .section h3 {
+      margin-bottom: 15px;
+      color: #666;
+      font-size: 16px;
+    }
+
+    .quick-keys,
+    .keyboard-row,
+    .modifier-keys {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .key-btn {
+      padding: 12px 20px;
+      border: 1px solid #ddd;
+      background: white;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 500;
+      transition: all 0.2s;
+      min-width: 50px;
+    }
+
+    .key-btn:hover {
+      background: #667eea;
+      color: white;
+      border-color: #667eea;
+      transform: translateY(-2px);
+      box-shadow: 0 4px 8px rgba(102, 126, 234, 0.3);
+    }
+
+    .key-btn:active {
+      transform: translateY(0);
+      box-shadow: none;
+    }
+
+    .text-input {
+      display: flex;
+      gap: 10px;
+    }
+
+    .text-input input {
+      flex: 1;
+      padding: 12px;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      font-size: 14px;
+    }
+
+    .text-input input:focus {
+      outline: none;
+      border-color: #667eea;
+    }
+
+    .send-btn {
+      padding: 12px 24px;
+      background: #667eea;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 500;
+      transition: all 0.2s;
+    }
+
+    .send-btn:hover {
+      background: #5568d3;
+    }
+
+    .modifier-btn {
+      padding: 12px 24px;
+      border: 2px solid #ddd;
+      background: white;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 500;
+      transition: all 0.2s;
+    }
+
+    .modifier-btn:hover {
+      border-color: #667eea;
+    }
+
+    .modifier-btn.active {
+      background: #667eea;
+      color: white;
+      border-color: #667eea;
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    .action-btn {
+      padding: 12px 24px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 500;
+      transition: all 0.2s;
+    }
+
+    .action-btn.release-all {
+      background: #ff4444;
+      color: white;
+    }
+
+    .action-btn.release-all:hover {
+      background: #e63e3e;
+    }
+
+    .mouse-pad {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 20px;
+    }
+
+    .direction-pad {
+      display: grid;
+      grid-template-columns: repeat(3, 60px);
+      grid-template-rows: repeat(3, 60px);
+      gap: 5px;
+    }
+
+    .direction-btn {
+      width: 60px;
+      height: 60px;
+      border: 2px solid #ddd;
+      background: white;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 24px;
+      font-weight: bold;
+      color: #666;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .direction-btn:hover {
+      background: #667eea;
+      color: white;
+      border-color: #667eea;
+      transform: scale(1.05);
+    }
+
+    .direction-btn:active {
+      transform: scale(0.95);
+    }
+
+    .direction-btn.up {
+      grid-column: 2;
+      grid-row: 1;
+    }
+
+    .direction-btn.down {
+      grid-column: 2;
+      grid-row: 3;
+    }
+
+    .direction-btn.left {
+      grid-column: 1;
+      grid-row: 2;
+    }
+
+    .direction-btn.right {
+      grid-column: 3;
+      grid-row: 2;
+    }
+
+    .middle-row {
+      grid-column: 2;
+      grid-row: 2;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .center {
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      background: #f0f0f0;
+    }
+
+    .move-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 15px;
+      align-items: center;
+    }
+
+    .control-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .control-group label {
+      font-size: 14px;
+      color: #666;
+    }
+
+    .control-group input {
+      width: 80px;
+      padding: 8px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      font-size: 14px;
+    }
+
+    .move-btn {
+      padding: 8px 20px;
+      background: #667eea;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 500;
+      transition: all 0.2s;
+    }
+
+    .move-btn:hover {
+      background: #5568d3;
+    }
+
+    .mouse-buttons {
+      display: flex;
+      gap: 15px;
+      justify-content: center;
+    }
+
+    .mouse-btn {
+      padding: 20px 40px;
+      border: 2px solid #ddd;
+      background: white;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 16px;
+      font-weight: 500;
+      color: #666;
+      transition: all 0.2s;
+      min-width: 120px;
+    }
+
+    .mouse-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    }
+
+    .mouse-btn.left:hover {
+      background: #667eea;
+      color: white;
+      border-color: #667eea;
+    }
+
+    .mouse-btn.right:hover {
+      background: #ff4444;
+      color: white;
+      border-color: #ff4444;
+    }
+
+    .mouse-btn.middle:hover {
+      background: #ffbb33;
+      color: white;
+      border-color: #ffbb33;
+    }
+
+    .button-controls {
+      display: flex;
+      gap: 15px;
+      justify-content: center;
+    }
+
+    .control-btn {
+      padding: 15px 30px;
+      border: 2px solid #ddd;
+      background: white;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 500;
+      color: #666;
+      transition: all 0.2s;
+      min-width: 100px;
+    }
+
+    .control-btn:hover {
+      border-color: #667eea;
+    }
+
+    .control-btn.active {
+      background: #667eea;
+      color: white;
+      border-color: #667eea;
+    }
+
+    .scroll-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 15px;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .scroll-btn {
+      padding: 10px 20px;
+      border: 1px solid #ddd;
+      background: white;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 500;
+      color: #666;
+      transition: all 0.2s;
+    }
+
+    .scroll-btn:hover {
+      background: #667eea;
+      color: white;
+      border-color: #667eea;
+    }
+
+    .scroll-value {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .scroll-value label {
+      font-size: 14px;
+      color: #666;
+    }
+
+    .scroll-value input {
+      width: 80px;
+      padding: 8px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      font-size: 14px;
+    }
+
+    .quick-actions {
+      display: flex;
+      gap: 15px;
+      justify-content: center;
+    }
+
+    .quick-btn {
+      padding: 12px 24px;
+      border: 1px solid #ddd;
+      background: white;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 500;
+      color: #666;
+      transition: all 0.2s;
+    }
+
+    .quick-btn:hover {
+      background: #667eea;
+      color: white;
+      border-color: #667eea;
+    }
+
+    .sync-mode-section {
+      margin-bottom: 30px;
+      padding: 20px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+    }
+
+    .sync-mode-btn {
+      width: 100%;
+      padding: 16px 32px;
+      border: 3px solid white;
+      background: rgba(255, 255, 255, 0.2);
+      color: white;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 18px;
+      font-weight: 600;
+      transition: all 0.3s;
+      backdrop-filter: blur(10px);
+    }
+
+    .sync-mode-btn:hover {
+      background: rgba(255, 255, 255, 0.3);
+      transform: translateY(-2px);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
+    }
+
+    .sync-mode-btn.active {
+      background: rgba(255, 255, 255, 0.9);
+      color: #667eea;
+      border-color: white;
+    }
+
+    .sync-status {
+      margin-top: 15px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: white;
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .sync-indicator {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #00c851;
+      animation: pulse 1.5s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% {
+        opacity: 1;
+        transform: scale(1);
+      }
+      50% {
+        opacity: 0.7;
+        transform: scale(1.2);
+      }
+    }
+
+    .sync-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: #1a1a2e;
+      z-index: 9999;
+      display: none;
+      overflow-y: auto;
+      padding: 20px;
+    }
+
+    .sync-overlay.active {
+      display: block;
+    }
+
+    .sync-log-container {
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    .sync-log-title {
+      color: #ffffff;
+      font-size: 24px;
+      font-weight: 600;
+      margin-bottom: 20px;
+      text-align: center;
+    }
+
+    .sync-log-list {
+      background: #16213e;
+      border-radius: 12px;
+      padding: 20px;
+      max-height: 60vh;
+      overflow-y: auto;
+    }
+
+    .sync-log-item {
+      color: #e2e8f0;
+      padding: 10px 15px;
+      border-bottom: 1px solid #0f3460;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .sync-log-item:last-child {
+      border-bottom: none;
+    }
+
+    .sync-log-time {
+      color: #64748b;
+      font-size: 12px;
+      min-width: 80px;
+    }
+
+    .sync-log-action {
+      flex: 1;
+      font-weight: 500;
+    }
+
+    .sync-log-action.mouse {
+      color: #60a5fa;
+    }
+
+    .sync-log-action.keyboard {
+      color: #4ade80;
+    }
+
+    .sync-message {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(255, 255, 255, 0.95);
+      padding: 30px 50px;
+      border-radius: 12px;
+      text-align: center;
+      z-index: 10000;
+      display: none;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+    }
+
+    .sync-message.active {
+      display: block;
+    }
+
+    .sync-message h2 {
+      margin: 0 0 15px 0;
+      color: #667eea;
+      font-size: 24px;
+    }
+
+    .sync-message p {
+      margin: 0;
+      color: #666;
+      font-size: 16px;
+    }
+
+    .sync-message .esc-hint {
+      margin-top: 15px;
+      padding: 10px 20px;
+      background: #667eea;
+      color: white;
+      border-radius: 6px;
+      font-weight: 600;
+      display: inline-block;
+    }
+
+    .key-display {
+      min-height: 100px;
+      padding: 20px;
+      background: #f5f5f5;
+      border-radius: 8px;
+      border: 2px solid #e0e0e0;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .key-display-empty {
+      color: #999;
+      font-size: 14px;
+      width: 100%;
+      text-align: center;
+    }
+
+    .key-item {
+      padding: 8px 16px;
+      background: #667eea;
+      color: white;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 500;
+      animation: keyPop 0.3s ease-out;
+    }
+
+    @keyframes keyPop {
+      0% {
+        transform: scale(0.8);
+        opacity: 0;
+      }
+      100% {
+        transform: scale(1);
+        opacity: 1;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>Keyboard Controller</h1>
+    <div class="status">
+      <span id="statusIndicator" class="status-indicator disconnected"></span>
+      <span id="statusText">未连接</span>
+    </div>
+  </div>
+
+  <div class="container">
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('keyboard')">键盘控制</button>
+      <button class="tab" onclick="switchTab('mouse')">鼠标控制</button>
+    </div>
+
+    <div class="content">
+      <div id="keyboard" class="tab-content active">
+        <div class="sync-mode-section">
+          <button id="keyboardSyncModeBtn" class="sync-mode-btn" onclick="toggleKeyboardSyncMode()">进入同步模式</button>
+          <div id="keyboardSyncStatus" class="sync-status" style="display: none;">
+            <span class="sync-indicator"></span>
+            <span>同步模式已启用 - 按键将发送到设备</span>
+          </div>
+        </div>
+
+        <div class="section">
+          <h3>快捷按键</h3>
+          <div class="quick-keys">
+            <button class="key-btn" onclick="sendKeyStroke('ENTER')">Enter</button>
+            <button class="key-btn" onclick="sendKeyStroke('SPACE')">Space</button>
+            <button class="key-btn" onclick="sendKeyStroke('ESC')">Esc</button>
+            <button class="key-btn" onclick="sendKeyStroke('TAB')">Tab</button>
+            <button class="key-btn" onclick="sendKeyStroke('BACKSPACE')">Backspace</button>
+          </div>
+        </div>
+
+        <div class="section">
+          <h3>字母键</h3>
+          <div class="keyboard-row">
+            <button class="key-btn" onclick="sendKeyStroke('Q')">Q</button>
+            <button class="key-btn" onclick="sendKeyStroke('W')">W</button>
+            <button class="key-btn" onclick="sendKeyStroke('E')">E</button>
+            <button class="key-btn" onclick="sendKeyStroke('R')">R</button>
+            <button class="key-btn" onclick="sendKeyStroke('T')">T</button>
+            <button class="key-btn" onclick="sendKeyStroke('Y')">Y</button>
+            <button class="key-btn" onclick="sendKeyStroke('U')">U</button>
+            <button class="key-btn" onclick="sendKeyStroke('I')">I</button>
+            <button class="key-btn" onclick="sendKeyStroke('O')">O</button>
+            <button class="key-btn" onclick="sendKeyStroke('P')">P</button>
+            <button class="key-btn" onclick="sendKeyStroke('A')">A</button>
+            <button class="key-btn" onclick="sendKeyStroke('S')">S</button>
+            <button class="key-btn" onclick="sendKeyStroke('D')">D</button>
+            <button class="key-btn" onclick="sendKeyStroke('F')">F</button>
+            <button class="key-btn" onclick="sendKeyStroke('G')">G</button>
+            <button class="key-btn" onclick="sendKeyStroke('H')">H</button>
+            <button class="key-btn" onclick="sendKeyStroke('J')">J</button>
+            <button class="key-btn" onclick="sendKeyStroke('K')">K</button>
+            <button class="key-btn" onclick="sendKeyStroke('L')">L</button>
+            <button class="key-btn" onclick="sendKeyStroke('Z')">Z</button>
+            <button class="key-btn" onclick="sendKeyStroke('X')">X</button>
+            <button class="key-btn" onclick="sendKeyStroke('C')">C</button>
+            <button class="key-btn" onclick="sendKeyStroke('V')">V</button>
+            <button class="key-btn" onclick="sendKeyStroke('B')">B</button>
+            <button class="key-btn" onclick="sendKeyStroke('N')">N</button>
+            <button class="key-btn" onclick="sendKeyStroke('M')">M</button>
+          </div>
+        </div>
+
+        <div class="section">
+          <h3>数字键</h3>
+          <div class="keyboard-row">
+            <button class="key-btn" onclick="sendKeyStroke('1')">1</button>
+            <button class="key-btn" onclick="sendKeyStroke('2')">2</button>
+            <button class="key-btn" onclick="sendKeyStroke('3')">3</button>
+            <button class="key-btn" onclick="sendKeyStroke('4')">4</button>
+            <button class="key-btn" onclick="sendKeyStroke('5')">5</button>
+            <button class="key-btn" onclick="sendKeyStroke('6')">6</button>
+            <button class="key-btn" onclick="sendKeyStroke('7')">7</button>
+            <button class="key-btn" onclick="sendKeyStroke('8')">8</button>
+            <button class="key-btn" onclick="sendKeyStroke('9')">9</button>
+            <button class="key-btn" onclick="sendKeyStroke('0')">0</button>
+          </div>
+        </div>
+
+        <div class="section">
+          <h3>文本输入</h3>
+          <div class="text-input">
+            <input type="text" id="textInput" placeholder="输入要发送的文本" onkeyup="if(event.key==='Enter')sendText()">
+            <button class="send-btn" onclick="sendText()">发送</button>
+          </div>
+        </div>
+
+        <div class="section">
+          <h3>组合键</h3>
+          <div class="modifier-keys">
+            <button class="modifier-btn" onclick="toggleModifier('ctrl')">Ctrl</button>
+            <button class="modifier-btn" onclick="toggleModifier('shift')">Shift</button>
+            <button class="modifier-btn" onclick="toggleModifier('alt')">Alt</button>
+            <button class="modifier-btn" onclick="toggleModifier('win')">Win</button>
+          </div>
+        </div>
+
+        <div class="section">
+          <h3>操作</h3>
+          <div class="actions">
+            <button class="action-btn release-all" onclick="releaseAll()">释放所有按键</button>
+          </div>
+        </div>
+
+        <div class="section">
+          <h3>按键显示</h3>
+          <div id="keyDisplay" class="key-display">
+            <div class="key-display-empty">按键将显示在这里...</div>
+          </div>
+        </div>
+      </div>
+
+      <div id="mouse" class="tab-content">
+        <div class="sync-mode-section">
+          <button id="syncModeBtn" class="sync-mode-btn" onclick="toggleSyncMode()">进入同步模式</button>
+          <div id="syncStatus" class="sync-status" style="display: none;">
+            <span class="sync-indicator"></span>
+            <span>同步模式已启用 - 移动鼠标即可控制</span>
+          </div>
+        </div>
+
+        <div class="section">
+          <h3>鼠标移动</h3>
+          <div class="mouse-pad">
+            <div class="direction-pad">
+              <button class="direction-btn up" onclick="moveMouse(0, -10)">↑</button>
+              <div class="middle-row">
+                <button class="direction-btn left" onclick="moveMouse(-10, 0)">←</button>
+                <div class="center"></div>
+                <button class="direction-btn right" onclick="moveMouse(10, 0)">→</button>
+              </div>
+              <button class="direction-btn down" onclick="moveMouse(0, 10)">↓</button>
+            </div>
+          </div>
+          <div class="move-controls">
+            <div class="control-group">
+              <label>X 轴移动量:</label>
+              <input type="number" id="moveX" value="10" min="-127" max="127">
+            </div>
+            <div class="control-group">
+              <label>Y 轴移动量:</label>
+              <input type="number" id="moveY" value="10" min="-127" max="127">
+            </div>
+            <button class="move-btn" onclick="moveMouseCustom()">移动</button>
+          </div>
+        </div>
+
+        <div class="section">
+          <h3>鼠标按钮</h3>
+          <div class="mouse-buttons">
+            <button class="mouse-btn left" onclick="clickButton('left')">左键</button>
+            <button class="mouse-btn right" onclick="clickButton('right')">右键</button>
+            <button class="mouse-btn middle" onclick="clickButton('middle')">中键</button>
+          </div>
+        </div>
+
+        <div class="section">
+          <h3>按钮控制</h3>
+          <div class="button-controls">
+            <button class="control-btn left" onmousedown="pressButton('left')" onmouseup="releaseButton('left')" onmouseleave="releaseButton('left')">左键 按住</button>
+            <button class="control-btn right" onmousedown="pressButton('right')" onmouseup="releaseButton('right')" onmouseleave="releaseButton('right')">右键 按住</button>
+            <button class="control-btn middle" onmousedown="pressButton('middle')" onmouseup="releaseButton('middle')" onmouseleave="releaseButton('middle')">中键 按住</button>
+          </div>
+        </div>
+
+        <div class="section">
+          <h3>滚轮控制</h3>
+          <div class="scroll-controls">
+            <button class="scroll-btn" onclick="scroll(-1)">↑ 向上滚动</button>
+            <div class="scroll-value">
+              <label>滚动量:</label>
+              <input type="number" id="scrollDelta" value="1" min="-127" max="127">
+            </div>
+            <button class="scroll-btn" onclick="scrollCustom()">滚动</button>
+            <button class="scroll-btn" onclick="scroll(1)">↓ 向下滚动</button>
+          </div>
+        </div>
+
+        <div class="section">
+          <h3>快捷操作</h3>
+          <div class="quick-actions">
+            <button class="quick-btn" onclick="doubleClick()">双击左键</button>
+            <button class="quick-btn" onclick="dragStart()">开始拖拽</button>
+            <button class="quick-btn" onclick="dragEnd()">结束拖拽</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="syncOverlay" class="sync-overlay">
+    <div class="sync-log-container">
+      <div class="sync-log-title">鼠标同步模式</div>
+      <div id="mouseSyncLog" class="sync-log-list">
+        <div class="sync-log-item" style="justify-content: center; color: #64748b;">
+          等待鼠标操作...
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="keyboardSyncOverlay" class="sync-overlay">
+    <div class="sync-log-container">
+      <div class="sync-log-title">键盘同步模式</div>
+      <div id="keyboardSyncLog" class="sync-log-list">
+        <div class="sync-log-item" style="justify-content: center; color: #64748b;">
+          等待键盘操作...
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let ws = null;
+    let activeModifiers = [];
+    let pressedButtons = [];
+    let syncMode = false;
+    let lastMouseX = 0;
+    let lastMouseY = 0;
+    let isCapturing = false;
+    let keyboardSyncMode = false;
+    let keyHistory = [];
+    let mouseLogHistory = [];
+    let keyboardLogHistory = [];
+
+    function connectWebSocket() {
+      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const host = window.location.hostname;
+      const port = window.location.port || (window.location.protocol === 'https:' ? '443' : '80');
+      const wsUrl = `${protocol}//${host}:${port}/ws`;
+
+      try {
+        ws = new WebSocket(wsUrl);
+
+        ws.onopen = function() {
+          console.log('WebSocket connected');
+          updateStatus(true);
+        };
+
+        ws.onclose = function() {
+          console.log('WebSocket disconnected');
+          updateStatus(false);
+          setTimeout(connectWebSocket, 3000);
+        };
+
+        ws.onerror = function(error) {
+          console.error('WebSocket error:', error);
+        };
+
+        ws.onmessage = function(event) {
+          const data = JSON.parse(event.data);
+          console.log('WebSocket message:', data);
+        };
+      } catch (error) {
+        console.error('Failed to create WebSocket:', error);
+        setTimeout(connectWebSocket, 3000);
+      }
+    }
+
+    function updateStatus(connected) {
+      const indicator = document.getElementById('statusIndicator');
+      const text = document.getElementById('statusText');
+      
+      if (connected) {
+        indicator.classList.remove('disconnected');
+        indicator.classList.add('connected');
+        text.textContent = '已连接';
+      } else {
+        indicator.classList.remove('connected');
+        indicator.classList.add('disconnected');
+        text.textContent = '未连接';
+      }
+    }
+
+    function send(type, payload) {
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify({ type, payload }));
+      } else {
+        console.error('WebSocket is not connected');
+        alert('未连接到服务器');
+      }
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+      
+      event.target.classList.add('active');
+      document.getElementById(tab).classList.add('active');
+    }
+
+    function sendKeyStroke(key) {
+      const modifier = activeModifiers.length > 0 ? activeModifiers[0] : null;
+      send('keyboard.stroke', { key, modifier });
+    }
+
+    function sendText() {
+      const text = document.getElementById('textInput').value;
+      if (text.trim()) {
+        send('keyboard.type', { text });
+        document.getElementById('textInput').value = '';
+      }
+    }
+
+    function toggleModifier(modifier) {
+      const index = activeModifiers.indexOf(modifier);
+      if (index > -1) {
+        activeModifiers.splice(index, 1);
+      } else {
+        activeModifiers = [modifier];
+      }
+      
+      document.querySelectorAll('.modifier-btn').forEach(btn => {
+        btn.classList.remove('active');
+      });
+      
+      if (activeModifiers.length > 0) {
+        const activeBtn = Array.from(document.querySelectorAll('.modifier-btn')).find(
+          btn => btn.textContent.toLowerCase() === activeModifiers[0]
+        );
+        if (activeBtn) activeBtn.classList.add('active');
+      }
+    }
+
+    function releaseAll() {
+      send('keyboard.release-all', {});
+      activeModifiers = [];
+      document.querySelectorAll('.modifier-btn').forEach(btn => btn.classList.remove('active'));
+    }
+
+    function moveMouse(x, y) {
+      send('mouse.move', { x, y });
+    }
+
+    function moveMouseCustom() {
+      const x = parseInt(document.getElementById('moveX').value);
+      const y = parseInt(document.getElementById('moveY').value);
+      send('mouse.move', { x, y });
+    }
+
+    function clickButton(button) {
+      send('mouse.click', { button });
+    }
+
+    function pressButton(button) {
+      if (!pressedButtons.includes(button)) {
+        pressedButtons.push(button);
+        send('mouse.press-button', { button });
+        
+        const btn = event.target;
+        btn.classList.add('active');
+      }
+    }
+
+    function releaseButton(button) {
+      const index = pressedButtons.indexOf(button);
+      if (index > -1) {
+        pressedButtons.splice(index, 1);
+        send('mouse.release-button', { button });
+        
+        const btn = event.target;
+        btn.classList.remove('active');
+      }
+    }
+
+    function scroll(delta) {
+      send('mouse.scroll', { delta });
+    }
+
+    function scrollCustom() {
+      const delta = parseInt(document.getElementById('scrollDelta').value);
+      send('mouse.scroll', { delta });
+    }
+
+    function doubleClick() {
+      send('mouse.click', { button: 'left' });
+      setTimeout(() => {
+        send('mouse.click', { button: 'left' });
+      }, 100);
+    }
+
+    function dragStart() {
+      send('mouse.press-button', { button: 'left' });
+    }
+
+    function dragEnd() {
+      send('mouse.release-button', { button: 'left' });
+    }
+
+    function toggleSyncMode() {
+      syncMode = !syncMode;
+      const btn = document.getElementById('syncModeBtn');
+      const status = document.getElementById('syncStatus');
+      const overlay = document.getElementById('syncOverlay');
+      
+      if (syncMode) {
+        btn.textContent = '退出同步模式';
+        btn.classList.add('active');
+        status.style.display = 'flex';
+        overlay.classList.add('active');
+        document.body.style.cursor = 'crosshair';
+        document.addEventListener('mousemove', handleMouseMove);
+        document.addEventListener('mousedown', handleMouseDown);
+        document.addEventListener('mouseup', handleMouseUp);
+        document.addEventListener('wheel', handleWheel, { passive: false });
+        document.addEventListener('contextmenu', handleContextMenu);
+        document.addEventListener('keydown', handleKeyDown);
+        clearMouseLog();
+      } else {
+        btn.textContent = '进入同步模式';
+        btn.classList.remove('active');
+        status.style.display = 'none';
+        overlay.classList.remove('active');
+        document.body.style.cursor = 'default';
+        document.removeEventListener('mousemove', handleMouseMove);
+        document.removeEventListener('mousedown', handleMouseDown);
+        document.removeEventListener('mouseup', handleMouseUp);
+        document.removeEventListener('wheel', handleWheel);
+        document.removeEventListener('contextmenu', handleContextMenu);
+        document.removeEventListener('keydown', handleKeyDown);
+        isCapturing = false;
+      }
+    }
+
+    function handleMouseMove(event) {
+      if (!isCapturing) {
+        lastMouseX = event.clientX;
+        lastMouseY = event.clientY;
+        isCapturing = true;
+        return;
+      }
+
+      const deltaX = event.clientX - lastMouseX;
+      const deltaY = event.clientY - lastMouseY;
+
+      if (Math.abs(deltaX) > 0 || Math.abs(deltaY) > 0) {
+        const clampedX = Math.max(-127, Math.min(127, deltaX));
+        const clampedY = Math.max(-127, Math.min(127, deltaY));
+        
+        send('mouse.move', { x: clampedX, y: clampedY });
+        addMouseLog(`移动: X=${clampedX}, Y=${clampedY}`);
+        
+        lastMouseX = event.clientX;
+        lastMouseY = event.clientY;
+      }
+    }
+
+    function handleMouseDown(event) {
+      event.preventDefault();
+      let button = null;
+      
+      switch (event.button) {
+        case 0:
+          button = 'left';
+          break;
+        case 1:
+          button = 'middle';
+          break;
+        case 2:
+          button = 'right';
+          break;
+      }
+      
+      if (button) {
+        send('mouse.press-button', { button });
+        addMouseLog(`按下: ${button}`);
+      }
+    }
+
+    function handleMouseUp(event) {
+      event.preventDefault();
+      let button = null;
+      
+      switch (event.button) {
+        case 0:
+          button = 'left';
+          break;
+        case 1:
+          button = 'middle';
+          break;
+        case 2:
+          button = 'right';
+          break;
+      }
+      
+      if (button) {
+        send('mouse.release-button', { button });
+        addMouseLog(`释放: ${button}`);
+      }
+    }
+
+    function handleWheel(event) {
+      event.preventDefault();
+      const delta = event.deltaY > 0 ? 1 : -1;
+      send('mouse.scroll', { delta });
+      addMouseLog(`滚动: ${delta > 0 ? '向下' : '向上'}`);
+    }
+
+    function handleContextMenu(event) {
+      event.preventDefault();
+    }
+
+    function handleKeyDown(event) {
+      if (event.key === 'Escape' || event.key === 'Esc') {
+        event.preventDefault();
+        toggleSyncMode();
+      } else {
+        event.preventDefault();
+      }
+    }
+
+    function addMouseLog(message) {
+      const log = document.getElementById('mouseSyncLog');
+      const time = new Date().toLocaleTimeString('zh-CN', { hour12: false });
+      
+      const emptyMsg = log.querySelector('[style*="justify-content: center"]');
+      if (emptyMsg) {
+        emptyMsg.remove();
+      }
+
+      const logItem = document.createElement('div');
+      logItem.className = 'sync-log-item';
+      logItem.innerHTML = `
+        <span class="sync-log-time">${time}</span>
+        <span class="sync-log-action mouse">${message}</span>
+      `;
+      
+      log.insertBefore(logItem, log.firstChild);
+      
+      mouseLogHistory.push({ time, message });
+      
+      if (mouseLogHistory.length > 50) {
+        mouseLogHistory.shift();
+        const lastItem = log.lastElementChild;
+        if (lastItem) {
+          lastItem.remove();
+        }
+      }
+    }
+
+    function clearMouseLog() {
+      const log = document.getElementById('mouseSyncLog');
+      log.innerHTML = '<div class="sync-log-item" style="justify-content: center; color: #64748b;">等待鼠标操作...</div>';
+      mouseLogHistory = [];
+    }
+
+    function toggleKeyboardSyncMode() {
+      keyboardSyncMode = !keyboardSyncMode;
+      const btn = document.getElementById('keyboardSyncModeBtn');
+      const status = document.getElementById('keyboardSyncStatus');
+      const overlay = document.getElementById('keyboardSyncOverlay');
+      
+      if (keyboardSyncMode) {
+        btn.textContent = '退出同步模式';
+        btn.classList.add('active');
+        status.style.display = 'flex';
+        overlay.classList.add('active');
+        document.addEventListener('keydown', handleKeyboardKeyDown);
+        clearKeyDisplay();
+        clearKeyboardLog();
+      } else {
+        btn.textContent = '进入同步模式';
+        btn.classList.remove('active');
+        status.style.display = 'none';
+        overlay.classList.remove('active');
+        document.removeEventListener('keydown', handleKeyboardKeyDown);
+      }
+    }
+
+    function handleKeyboardKeyDown(event) {
+      if (event.key === 'Escape' || event.key === 'Esc') {
+        event.preventDefault();
+        toggleKeyboardSyncMode();
+        return;
+      }
+
+      event.preventDefault();
+      
+      const key = event.key;
+      displayKey(key);
+      send('keyboard.stroke', { key: key, modifier: null });
+      addKeyboardLog(key);
+    }
+
+    function addKeyboardLog(key) {
+      const log = document.getElementById('keyboardSyncLog');
+      const time = new Date().toLocaleTimeString('zh-CN', { hour12: false });
+      
+      const emptyMsg = log.querySelector('[style*="justify-content: center"]');
+      if (emptyMsg) {
+        emptyMsg.remove();
+      }
+
+      const logItem = document.createElement('div');
+      logItem.className = 'sync-log-item';
+      logItem.innerHTML = `
+        <span class="sync-log-time">${time}</span>
+        <span class="sync-log-action keyboard">按键: ${key}</span>
+      `;
+      
+      log.insertBefore(logItem, log.firstChild);
+      
+      keyboardLogHistory.push({ time, key });
+      
+      if (keyboardLogHistory.length > 50) {
+        keyboardLogHistory.shift();
+        const lastItem = log.lastElementChild;
+        if (lastItem) {
+          lastItem.remove();
+        }
+      }
+    }
+
+    function clearKeyboardLog() {
+      const log = document.getElementById('keyboardSyncLog');
+      log.innerHTML = '<div class="sync-log-item" style="justify-content: center; color: #64748b;">等待键盘操作...</div>';
+      keyboardLogHistory = [];
+    }
+
+    function displayKey(key) {
+      const display = document.getElementById('keyDisplay');
+      const emptyMsg = display.querySelector('.key-display-empty');
+      
+      if (emptyMsg) {
+        emptyMsg.remove();
+      }
+
+      const keyItem = document.createElement('div');
+      keyItem.className = 'key-item';
+      keyItem.textContent = key;
+      display.appendChild(keyItem);
+
+      keyHistory.push(key);
+      
+      if (keyHistory.length > 20) {
+        keyHistory.shift();
+        const firstItem = display.querySelector('.key-item');
+        if (firstItem) {
+          firstItem.remove();
+        }
+      }
+    }
+
+    function clearKeyDisplay() {
+      const display = document.getElementById('keyDisplay');
+      display.innerHTML = '<div class="key-display-empty">按键将显示在这里...</div>';
+      keyHistory = [];
+    }
+
+    connectWebSocket();
+  </script>
+</body>
+</html>

@@ -4,7 +4,7 @@
 
 
 ## 90%代码由AI编写,包括firmware和readme.
-
+## 固件适用于STM32F103ZET6
 ---
 
 ## 🧩 项目结构
