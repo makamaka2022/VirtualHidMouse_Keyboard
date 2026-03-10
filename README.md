@@ -5,6 +5,7 @@
 
 ## 90%代码由AI编写,包括firmware和readme.
 ## 固件适用于STM32F103ZET6
+## 演示视频:https://www.bilibili.com/video/BV1cacXzKEsj/?vd_source=abe3a5669e6ce80bbc84341c8c30f51a
 ---
 
 ## 🧩 项目结构
